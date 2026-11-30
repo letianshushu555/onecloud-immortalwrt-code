@@ -60,15 +60,15 @@ EOF
 
 # 第三方插件（可选）：
 # 方式A：通过 feeds 引入（推荐，依赖完整）
-# if ! grep -q 'passwall-packages' feeds.conf.default 2>/dev/null; then
-#   echo "src-git passwall_packages https://github.com/xiaorouji/openwrt-passwall-packages.git;main" >> feeds.conf.default
-# fi
-# if ! grep -q '^src-git passwall ' feeds.conf.default 2>/dev/null; then
-#   echo "src-git passwall https://github.com/xiaorouji/openwrt-passwall.git;main" >> feeds.conf.default
-# fi
-# ./scripts/feeds update passwall_packages passwall
-# ./scripts/feeds install -a -p passwall_packages
-# ./scripts/feeds install -a -p passwall
+ if ! grep -q 'passwall-packages' feeds.conf.default 2>/dev/null; then
+   echo "src-git passwall_packages https://github.com/xiaorouji/openwrt-passwall-packages.git;main" >> feeds.conf.default
+ fi
+ if ! grep -q '^src-git passwall ' feeds.conf.default 2>/dev/null; then
+   echo "src-git passwall https://github.com/xiaorouji/openwrt-passwall.git;main" >> feeds.conf.default
+ fi
+ ./scripts/feeds update passwall_packages passwall
+ ./scripts/feeds install -a -p passwall_packages
+ ./scripts/feeds install -a -p passwall
 
 # 方式B：直接 clone（简单但需自行处理依赖）
 # git clone --depth=1 https://github.com/vernesong/OpenClash.git package/openclash
