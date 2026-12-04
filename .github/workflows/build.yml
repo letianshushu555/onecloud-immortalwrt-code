@@ -100,7 +100,10 @@ jobs:
           body: |
             ✅ OneCloud ImmortalWrt 自动构建完成  
             - 固件类型：EXT4 / eMMC  
-            - 默认 IP：192.168.2.2  
+            -  默认 IP：192.168.31.75（旁路由模式）
+            - 网关：192.168.31.1
+            - DNS：223.6.6.6 / 8.8.8.8
+            - 已集成：PassWall + daede
             - 用户名/密码：root / 空  
             - 内核版本：${{ github.event.inputs.kernel_version || '6.6' }}  
             - 构建时间：${{ github.run_started_at }}
