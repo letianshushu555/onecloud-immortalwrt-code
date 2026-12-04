@@ -73,24 +73,67 @@ jobs:
           tar -czf "${RELEASE_NAME}.tar.gz" -C "$TARGET_DIR" .
           echo "FINAL_TAR=${RELEASE_NAME}.tar.gz" >> $GITHUB_ENV
           echo "✅ 已打包 EXT4 固件：${RELEASE_NAME}.tar.gz"
+          ls -lh ${OPENWRT_DIR}/bin/targets/*/*
 
       - name: 生成 eMMC 烧录包
         run: |
-          chmod +x ./AmlImg_v0.3.1_linux_amd64
-          TARGET_DIR="$(ls -d ${OPENWRT_DIR}/bin/targets/*/*)"
-          KERNEL_IMG=$(find "$TARGET_DIR" -name "*kernel*.bin" | head -n 1)
-          ROOTFS_IMG=$(find "$TARGET_DIR" -name "*root*.ext4*" | head -n 1)
+         set -e
+         sudo apt-get install -y android-sdk-libsparse-utils  # 提供 img2simg
 
-          echo "🔧 使用 AmlImg 打包 eMMC 固件..."
-          ./AmlImg_v0.3.1_linux_amd64 pack \
-            ./eMMC.burn.img \
-            "$KERNEL_IMG" \
-            "$ROOTFS_IMG" \
-            "OneCloud_ImmortalWrt_eMMC.img"
+         chmod +x ./AmlImg_v0.3.1_linux_amd64
 
-          echo "FINAL_EMMC_IMG=OneCloud_ImmortalWrt_eMMC.img" >> $GITHUB_ENV
-          echo "✅ 已生成 eMMC 直刷镜像：OneCloud_ImmortalWrt_eMMC.img"
+         # 解压基础 burn 镜像（仓库里已有 eMMC.burn.img）
+           rm -rf burn
+          ./AmlImg_v0.3.1_linux_amd64 unpack ./eMMC.burn.img burn/
 
+         # 找到编译出来的完整镜像（通常是 .img 或 .img.gz）
+         TARGET_DIR="$(ls -d ${OPENWRT_DIR}/bin/targets/*/*)"
+         echo "目标目录: $TARGET_DIR"
+         ls -lh "$TARGET_DIR"
+
+         # 优先找完整镜像
+         DISK_IMG=$(find "$TARGET_DIR" -name "*.img" | head -n 1)
+         if [ -z "$DISK_IMG" ]; then
+         # 如果只有 .gz，先解压
+         GZ_IMG=$(find "$TARGET_DIR" -name "*.img.gz" | head -n 1)
+         if [ -n "$GZ_IMG" ]; then
+         echo "解压 $GZ_IMG ..."
+         gunzip -k "$GZ_IMG"
+         DISK_IMG="${GZ_IMG%.gz}"
+         fi
+         fi
+
+         if [ -z "$DISK_IMG" ] || [ ! -f "$DISK_IMG" ]; then
+         echo "❌ 未找到可用的 .img 镜像文件"
+         ls -lh "$TARGET_DIR"
+         exit 1
+         fi
+
+         echo "使用镜像: $DISK_IMG"
+
+         # 挂载镜像并提取分区转 sparse
+         LOOP=$(sudo losetup --find --show --partscan "$DISK_IMG")
+         echo "Loop 设备: $LOOP"
+  
+         # 通常 p1=boot, p2=rootfs（根据实际分区调整）
+         sudo img2simg ${LOOP}p1 burn/boot.simg || sudo img2simg ${LOOP}p1 burn/boot.PARTITION
+         sudo img2simg ${LOOP}p2 burn/rootfs.simg || sudo img2simg ${LOOP}p2 burn/rootfs.PARTITION
+
+         sudo losetup -d "$LOOP"
+
+         # 更新 commands.txt（根据实际文件名）
+         cat > burn/commands.txt << EOF
+         PARTITION:boot:sparse:boot.simg
+         PARTITION:rootfs:sparse:rootfs.simg
+         EOF
+
+         # 打包最终线刷镜像
+         OUTPUT_IMG="OneCloud_ImmortalWrt_eMMC.burn.img"
+         ./AmlImg_v0.3.1_linux_amd64 pack "$OUTPUT_IMG" burn/
+
+         echo "FINAL_EMMC_IMG=$OUTPUT_IMG" >> $GITHUB_ENV
+         echo "✅ 已生成 eMMC 直刷镜像：$OUTPUT_IMG"
+         ls -lh "$OUTPUT_IMG"
       - name: 上传到 Release
         uses: softprops/action-gh-release@v2
         if: success()
