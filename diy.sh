@@ -14,9 +14,9 @@ fi
 
 CFG_GEN="package/base-files/files/bin/config_generate"
 
-echo "[DIY] 修改默认 IP 为 192.168.2.2"
-sed -i "s/\(option ipaddr '\)192\.168\.1\.1\(')\?/\1192.168.2.2\2/g" "$CFG_GEN" || true
-sed -i 's/192.168.1.1/192.168.2.2/g' "$CFG_GEN" || true
+echo "[DIY] 修改默认 IP 为 192.168.31.75"
+sed -i "s/\(option ipaddr '\)192\.168\.1\.1\(')\?/\1192.168.31.75\2/g" "$CFG_GEN" || true
+sed -i 's/192.168.1.1/192.168.31.75/g' "$CFG_GEN" || true
 
 echo "[DIY] 修改主机名为 OneCloud"
 sed -i "s/\(option hostname '\)ImmortalWrt\(')\?/\1OneCloud\2/g" "$CFG_GEN" || true
@@ -30,8 +30,8 @@ uci set system.@system[0].timezone='CST-8'
 uci set system.@system[0].zonename='Asia/Shanghai'
 uci commit system
 
-# 如确有上游网关 192.168.2.1 才保留，默认 LAN 不需要网关
-uci set network.lan.gateway='192.168.2.1'
+# 如确有上游网关 192.168.31.1 才保留，默认 LAN 不需要网关
+uci set network.lan.gateway='192.168.31.1'
 uci commit network
 
 # 可选优化
